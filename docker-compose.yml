@@ -1,0 +1,59 @@
+version: '3.8'
+
+networks:
+  ai_assistant_network:
+    driver: bridge
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: assistant_postgres
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: SecretPassword2026
+      POSTGRES_DB: ai_assistant_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - ai_assistant_network
+    restart: unless-stopped
+
+  calendar_bot:
+    build: .
+    container_name: calendar_ai_bot
+    restart: always
+    env_file:
+      - .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: assistant_n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BLOCK_ALLOWED_IPS=
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - NODE_ENV=production
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=postgres
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_DATABASE=ai_assistant_db
+      - DB_POSTGRESDB_USER=admin
+      - DB_POSTGRESDB_PASSWORD=SecretPassword2026
+    volumes:
+      - n8ndata:/home/node/.n8n
+    networks:
+      - ai_assistant_network
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  n8ndata:
